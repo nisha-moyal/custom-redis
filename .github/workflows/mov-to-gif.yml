@@ -1,0 +1,33 @@
+name: Convert MOV to GIF
+
+on:
+  push:
+    paths:
+      - '**.mov'
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Convert MOV to GIF
+        run: |
+          for f in $(find . -name "*.mov"); do
+            gif="${f%.mov}.gif"
+            ffmpeg -y -i "$f" -vf "fps=10,scale=800:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" "$gif"
+          done
+
+      - name: Commit and Push GIF
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add "*.gif"
+          git commit -m "Auto-convert MOV to GIF" || exit 0
+          git push
