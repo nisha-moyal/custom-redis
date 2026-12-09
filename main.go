@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"os"
@@ -54,7 +55,7 @@ func replayAOFPersistentStorage(filename string, cache *store.LRUCache) error {
 
 		// check if the line contains "SET key value" write operation
 		if strings.HasPrefix(line, "SET") {
-			parts := strings.Split(line, " ")
+			parts := strings.SplitN(line, " ",3)
 			if len(parts) == 3 {
 				// sets the key-value pair with ttl of 1 hour
 				cache.Set(parts[1], parts[2], 1*time.Hour, true)
@@ -77,12 +78,14 @@ func (s *Server) HandleConnection(conn net.Conn) {
 	for {
 		message, err := reader.ReadString('\n')
 		if err != nil {
-			log.Println(err)
-			continue
+			if err != io.EOF {
+				log.Println(err)
+			}
+			return
 		}
 
 		message = strings.TrimSpace(message)
-		tokens := strings.Split(message, " ")
+		tokens := strings.SplitN(message, " ", 3)
 		
 		// Ensure there are at least two tokens (command and key)
 		if len(tokens) < 2 {
@@ -119,7 +122,7 @@ func (s *Server) start(address string) {
 	// Set up the server to listen on the specified TCP port
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
 	// Ensure the listener is closed when the function exists
@@ -142,7 +145,7 @@ func (s *Server) start(address string) {
 }
 
 func main() {
-	// persistent file name
+	// persistent append only filename
 	filename := "cache.aof"
 
 	server, err := NewServer(filename)
