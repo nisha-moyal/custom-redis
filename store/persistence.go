@@ -12,7 +12,7 @@ type Persistence struct {
 }
 
 /*
-	Open the persistent file in append mode, and create new if not exists.
+	Open file for write-only, create if missing, and append new writes.
 */
 func NewAOF(filename string) (*Persistence, error) {
 	file, err := os.OpenFile(filename, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
@@ -26,7 +26,7 @@ func NewAOF(filename string) (*Persistence, error) {
 }
 
 /*
-	Append writes command to the AOF file.
+	Append writes command to the file.
 	This command is written as a string followed by a newline char
 */
 func (p *Persistence) Append(cmd string) error {
