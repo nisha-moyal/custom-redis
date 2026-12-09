@@ -1,0 +1,8 @@
+# Binaries and test outputs
+custom-redis
+*.exe
+*.test
+*.out
+
+# Environment files
+.env
